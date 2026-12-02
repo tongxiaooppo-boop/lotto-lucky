@@ -1,0 +1,7 @@
+name = "lotto-taiwan-feed"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 實驗階段:讓 Worker 盡量靠近台灣官網執行(不保證落在台灣機房)
+[placement]
+mode = "smart"
