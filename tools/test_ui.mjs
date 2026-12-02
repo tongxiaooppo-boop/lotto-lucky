@@ -139,18 +139,14 @@ try {
     await step("說明", () => go(game, "說明"));
   }
 
-  // 3. 本機資料:手動新增一期 → 刪除這一期 → 復原上一次變更
-  await step("本機資料 新增/刪除/復原", async () => {
+  // 3. 本機資料:(更新按鈕存進瀏覽器的資料)刪除這一期 → 復原上一次變更
+  await step("本機資料 刪除/復原", async () => {
     await go("今彩539", "開獎");
-    await ev(`(() => {
-      const card = [...document.querySelectorAll("#view .card")].find(c => c.querySelector("h3")?.textContent === "手動輸入一期");
-      const ins = card.querySelectorAll("input");
-      ins[0].value = ins[0].placeholder; ins[1].value = "2099-12-31";
-      [1, 2, 3, 4, 5].forEach((v, i) => { ins[2 + i].value = v; });
-      [...card.querySelectorAll("button")].find(b => b.textContent === "新增").click();
-    })()`);
+    await ev(`localStorage.setItem("lotto.local.今彩539", JSON.stringify([{ period: "209912310", date: "2099-12-31", numbers: [1, 2, 3, 4, 5] }]))`);
+    await go("今彩539", "統計");
+    await go("今彩539", "開獎");
     const tagged = `[...document.querySelectorAll("#view .draw .tag")].some(t => t.textContent === "本機")`;
-    await waitFor(tagged, "新增後出現本機資料");
+    await waitFor(tagged, "本機資料顯示在列表");
     await mustClick("#view .draw button", "刪除");
     await waitFor(`!${tagged}`, "刪除後本機資料消失");
     await mustClick("#view button", "復原上一次變更");

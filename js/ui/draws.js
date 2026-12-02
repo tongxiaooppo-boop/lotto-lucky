@@ -1,7 +1,7 @@
-// 「開獎」分頁:近 N 期列表、手動輸入、CSV 匯入、本機資料匯出入。
+// 「開獎」分頁:近 N 期列表、更新按鈕、本機資料匯出入。
 import { h, toast, download } from "./dom.js";
 import { getDraws, addToLocal, exportLocal, clearLocal, loadLocal, loadUpdatedAt, removeLocal, hasBackup, restoreBackup } from "../data/store.js";
-import { parseCsv, checkContinuity } from "../engine/draws.js";
+import { checkContinuity } from "../engine/draws.js";
 import { fetchLatest } from "../data/official.js";
 
 const COUNTS = [5, 10, 20, 50];
@@ -79,51 +79,21 @@ export async function renderDraws(root, game, ui) {
       res.failed.push(...r.failed, ...r.conflicts.map(c => ({ period: c.period, reason: "官網資料與本地不同,已保留本地(請人工確認)" })));
       showReport(res, "官網更新", topReport);
       if (!res.added.length && !res.failed.length) toast("已是最新");
-    } catch (err) { toast(`官網更新失敗:${err.message}(可改用手動輸入或匯入 CSV)`, true); }
+    } catch (err) { toast(`官網更新失敗:${err.message}`, true); }
     syncBtn.disabled = false; syncBtn.textContent = "從官網更新";
   } }, "從官網更新");
   const sync = game.source === "ca"
     ? h("div", { class: "card" }, h("h3", {}, "自動更新"),
-      h("div", { class: "hint" }, "加州539 由 GitHub Actions 每天向加州彩券官網的開獎介面抓取後更新網站資料(官網擋台灣 IP,網頁本身無法直接抓)。急著補資料可用下方手動輸入或匯入 CSV。"))
+      h("div", { class: "hint" }, "加州539 由 GitHub Actions 每天向加州彩券官網的開獎介面抓取後更新網站資料(官網擋台灣 IP,網頁本身無法直接抓)。"))
     : null;
   if (!sync) {
     top.append(
       h("div", { class: "card", style: "border-width:3px;margin-bottom:14px" }, h("h3", {}, "📢 想看最新開獎?按這裡更新"),
         h("div", { class: "row" }, syncBtn),
-        h("div", { class: "hint", style: "font-size:13px" }, `網站資料由系統定期更新,可能比官網晚幾天(目前最新:${last.date})。按下按鈕會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗可改用下方手動輸入或匯入 CSV。`)),
+        h("div", { class: "hint", style: "font-size:13px" }, `網站資料由系統定期更新,可能比官網晚幾天(目前最新:${last.date})。按下按鈕會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗請稍後再試。`)),
       topReport);
   }
 
-  const period = h("input", { class: "input", placeholder: game.periodPattern ? "20261013" : String(+last.period + 1) });
-  const date = h("input", { class: "input", type: "date" });
-  const numInputs = Array.from({ length: game.count }, (_, i) => h("input", { class: "input num", type: "number", min: game.min, max: game.max, placeholder: String(i + 1), "aria-label": `號碼${i + 1}` }));
-  const spInput = game.extra && h("input", { class: "input num", type: "number", min: game.extra.min, max: game.extra.max, "aria-label": game.extra.label });
-  const toNum = i => (i.value === "" ? NaN : +i.value);
-  const manual = h("div", { class: "card" },
-    h("h3", {}, "手動輸入一期"),
-    h("div", { class: "grid2" },
-      h("div", { class: "field" }, h("label", {}, game.periodHint ? `期別(${game.periodHint})` : "期別(9 位數)"), period),
-      h("div", { class: "field" }, h("label", {}, "開獎日期"), date)),
-    h("div", { class: "field" }, h("label", {}, `號碼(${game.count} 個,${game.min}-${game.max})`), h("div", { class: "row" }, numInputs)),
-    game.extra && h("div", { class: "field" }, h("label", {}, `${game.extra.label}(${game.extra.min}-${game.extra.max})`), spInput),
-    h("button", { class: "btn yellow", onclick: async () => {
-      const d = { period: period.value.trim(), date: date.value, numbers: numInputs.map(toNum) };
-      if (game.extra) d.special = toNum(spInput);
-      showReport(await addToLocal(game, [d]), "手動輸入");
-    } }, "新增"),
-    h("div", { class: "hint" }, "手動輸入的資料只存在這個瀏覽器,不會寫回網站;可在下方匯出備份。"));
-
-  const fileIn = h("input", { type: "file", accept: ".csv,text/csv", multiple: true, style: "display:none", onchange: async e => {
-    const total = { added: [], skipped: [], failed: [] };
-    for (const file of e.target.files) {
-      const { draws: parsed, failed } = parseCsv(await file.text(), game);
-      const r = await addToLocal(game, parsed);
-      total.added.push(...r.added); total.skipped.push(...r.skipped);
-      total.failed.push(...failed.map(x => ({ ...x, reason: `${file.name}:${x.reason}` })), ...r.failed);
-    }
-    e.target.value = "";
-    showReport(total, "CSV 匯入");
-  } });
   const jsonIn = h("input", { type: "file", accept: ".json,application/json", style: "display:none", onchange: async e => {
     try {
       const obj = JSON.parse(await e.target.files[0].text());
@@ -136,14 +106,13 @@ export async function renderDraws(root, game, ui) {
   const io = h("div", { class: "card" },
     h("h3", {}, "匯入 / 備份"),
     h("div", { class: "row" },
-      h("button", { class: "btn mint", onclick: () => fileIn.click() }, "匯入官方 CSV"),
       h("button", { class: "btn", onclick: () => jsonIn.click() }, "還原本機備份"),
       h("button", { class: "btn", onclick: () => (nLocal ? download(`${game.name}-本機資料.json`, exportLocal(game)) : toast("目前沒有本機資料", true)) }, `匯出本機資料(${nLocal})`),
       nLocal > 0 && h("button", { class: "btn pink sm", onclick: () => { if (confirm("清除這個遊戲的本機資料?(清錯了可以按「復原上一次變更」救回)")) { clearLocal(game); refresh(); } } }, "清除本機資料"),
       hasBackup(game) && h("button", { class: "btn sm", title: "把本機資料換回上一次新增/刪除/清除之前的樣子;再按一次可換回來",
         onclick: () => { if (confirm("把本機資料復原到上一次變更之前?")) { if (restoreBackup(game)) { toast("已復原"); refresh(); } else toast("復原失敗", true); } } }, "復原上一次變更")),
-    fileIn, jsonIn,
-    h("div", { class: "hint" }, (game.source === "ca" ? "CSV 欄位須含:期別(開獎日期 YYYYMMDD)、開獎日期、獎號1~獎號5。" : "官方 CSV 下載:台灣彩券官網「歷史開獎號碼下載」。") + "匯入時以期別去重,已存在的期別會略過。本機資料若打錯,可在上方列表按該期的「刪除」;網站之後收錄同一期時,本機那筆會自動移除(以網站資料為準)。"));
+    jsonIn,
+    h("div", { class: "hint" }, "本機資料只存在這個瀏覽器,清除瀏覽器資料會一併消失,想保留可匯出備份。若有打錯的期別,可在上方列表按該期的「刪除」;網站之後收錄同一期時,本機那筆會自動移除(以網站資料為準)。"));
 
   const gaps = game.periodPattern ? [] : checkContinuity(draws);   // 加州539 以日期當期別,沒有連號可查
   const health = h("div", { class: "card white" }, h("h3", {}, "資料完整性"),
@@ -152,5 +121,5 @@ export async function renderDraws(root, game, ui) {
       ? h("div", { class: "bad" }, `期別不連號,可能缺漏:${gaps.slice(0, 10).join("、")}${gaps.length > 10 ? ` …共 ${gaps.length} 處` : ""}`)
       : h("div", {}, "期別連號,無缺漏。"));
 
-  body.append(h("div", { class: "label mint" }, "更新資料"), ...(sync ? [sync] : []), manual, io, report, health);
+  body.append(h("div", { class: "label mint" }, "更新資料"), ...(sync ? [sync] : []), io, report, health);
 }
