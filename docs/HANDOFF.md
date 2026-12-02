@@ -151,3 +151,10 @@ CI(`check.yml`)在每次 push 跑資料驗證與上述全部測試,含 `test_ui.
 2. 下一個開獎日後,到 repo 的 Actions 頁面確認 `update-data` 是否成功 commit 並重新發布。
 3. 請使用者確認加州539 每注 US$1。
 4. 決定要不要補 §6 的「未做」項目。
+
+## 8.6 台灣官網擋 GitHub IP(2026-12-02)
+- 2026-12-01 21:41 起,台灣彩券官網對 GitHub Actions(美國)與 Cloudflare Workers(SJC)一律回 403;從台灣的電腦與手機連線正常(官網有開 CORS)。加州539 則相反,只放行美國 IP,所以兩邊各要一個不同國家的 IP。
+- 決定:Actions 繼續跑加州539 與發布;**台灣三個遊戲由使用者不定期在電腦點 `update-tw.bat`**(pull → 抓 → 驗證 → commit → push → 觸發 pages)。漏掉的期數下次會自動補。Actions 的台灣步驟保留(官網哪天放行就恢復自動),失敗只當警告、不再讓整個工作失敗。
+- 也可在網站按「從官網更新」(只存在該裝置瀏覽器,不寫回專案)。
+- 試過 Cloudflare Worker 實驗(`taiwan-feed`,已刪除),結果 403 不可行。官方沒有開放資料可替代(data.gov.tw 無開獎號碼)。
+- 不要用偽裝 header 去繞官網限制。
