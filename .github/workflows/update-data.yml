@@ -64,7 +64,8 @@ jobs:
         continue-on-error: true
         run: node tools/check_gaps.mjs
       - name: 回報失敗
-        if: steps.tw.outcome == 'failure' || steps.ca.outcome == 'failure' || steps.gaps.outcome == 'failure'
+        # 台灣官網(2026-12-01 起擋 GitHub 的 IP,回 403)失敗只當警告;台灣資料改由本機 update-tw.bat 補
+        if: steps.ca.outcome == 'failure' || steps.gaps.outcome == 'failure'
         run: |
-          echo "台灣官網:${{ steps.tw.outcome }};加州539:${{ steps.ca.outcome }};缺漏檢查:${{ steps.gaps.outcome }}(詳見各步驟的紀錄)"
+          echo "台灣官網:${{ steps.tw.outcome }}(失敗時請在電腦執行 update-tw.bat);加州539:${{ steps.ca.outcome }};缺漏檢查:${{ steps.gaps.outcome }}"
           exit 1
