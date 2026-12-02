@@ -52,7 +52,9 @@ export async function renderDraws(root, game, ui) {
     h("button", { class: "chip mint" + (state.extra ? " on" : ""), onclick: () => { state.extra = !state.extra; drawChips(); drawList(); } }, "顯示銷售額/獎金"));
   drawChips(); drawList();
   const last = draws.at(-1);
+  const top = h("div");   // 台灣遊戲的「更新到最新」提示放最上面,下面 sync 建好後再填入
   body.append(
+    top,
     h("div", { class: "label" }, `${game.name} 近期開獎`),
     h("div", { class: "card" }, chips,
       h("div", { class: "hint" }, `共 ${draws.length} 期,最新:${last.period}(${last.date})。` + (updatedAt ? `網站資料更新於 ${updatedAt}(台灣時間)。` : "") + `綠色號碼 = 與上一期重複` + (game.extra ? `;粉紅 = ${game.extra.label}。` : "。")),
@@ -60,8 +62,9 @@ export async function renderDraws(root, game, ui) {
 
   // ---- 更新資料 ----
   const report = h("div");
-  const showReport = (r, title) => {
-    report.replaceChildren(h("div", { class: "report" },
+  const topReport = h("div");   // 最上方「更新」按鈕自己的結果顯示處
+  const showReport = (r, title, target = report) => {
+    target.replaceChildren(h("div", { class: "report" },
       h("div", { class: "ok" }, `${title}:新增 ${r.added.length} 期,略過 ${r.skipped.length} 期(重複),失敗 ${r.failed.length} 筆`),
       ...r.failed.slice(0, 20).map(f => h("div", { class: "bad" }, `${f.period}:${f.reason}`)),
       r.failed.length > 20 && h("div", { class: "hint" }, `…另有 ${r.failed.length - 20} 筆`)));
@@ -74,7 +77,7 @@ export async function renderDraws(root, game, ui) {
       const r = await fetchLatest(game, draws);
       const res = await addToLocal(game, r.draws);
       res.failed.push(...r.failed, ...r.conflicts.map(c => ({ period: c.period, reason: "官網資料與本地不同,已保留本地(請人工確認)" })));
-      showReport(res, "官網更新");
+      showReport(res, "官網更新", topReport);
       if (!res.added.length && !res.failed.length) toast("已是最新");
     } catch (err) { toast(`官網更新失敗:${err.message}(可改用手動輸入或匯入 CSV)`, true); }
     syncBtn.disabled = false; syncBtn.textContent = "從官網更新";
@@ -82,9 +85,14 @@ export async function renderDraws(root, game, ui) {
   const sync = game.source === "ca"
     ? h("div", { class: "card" }, h("h3", {}, "自動更新"),
       h("div", { class: "hint" }, "加州539 由 GitHub Actions 每天向加州彩券官網的開獎介面抓取後更新網站資料(官網擋台灣 IP,網頁本身無法直接抓)。急著補資料可用下方手動輸入或匯入 CSV。"))
-    : h("div", { class: "card" }, h("h3", {}, "自動更新"),
-      h("div", { class: "row" }, syncBtn),
-      h("div", { class: "hint" }, "一鍵向台灣彩券官網抓取缺少的期數,存在這個瀏覽器(標示「本機」)。官網介面若改版會失敗,可改用下方手動輸入或匯入 CSV。"));
+    : null;
+  if (!sync) {
+    top.append(
+      h("div", { class: "card", style: "border-width:3px;margin-bottom:14px" }, h("h3", {}, "📢 想看最新開獎?按這裡更新"),
+        h("div", { class: "row" }, syncBtn),
+        h("div", { class: "hint", style: "font-size:13px" }, `網站資料由系統定期更新,可能比官網晚幾天(目前最新:${last.date})。按下按鈕會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗可改用下方手動輸入或匯入 CSV。`)),
+      topReport);
+  }
 
   const period = h("input", { class: "input", placeholder: game.periodPattern ? "20261013" : String(+last.period + 1) });
   const date = h("input", { class: "input", type: "date" });
@@ -144,5 +152,5 @@ export async function renderDraws(root, game, ui) {
       ? h("div", { class: "bad" }, `期別不連號,可能缺漏:${gaps.slice(0, 10).join("、")}${gaps.length > 10 ? ` …共 ${gaps.length} 處` : ""}`)
       : h("div", {}, "期別連號,無缺漏。"));
 
-  body.append(h("div", { class: "label mint" }, "更新資料"), sync, manual, io, report, health);
+  body.append(h("div", { class: "label mint" }, "更新資料"), ...(sync ? [sync] : []), manual, io, report, health);
 }
