@@ -43,4 +43,5 @@ echo.
 echo FAILED. Nothing was published. Scroll up to see the reason.
 
 :end
-pause
+rem pass "nopause" as the first argument to run unattended (e.g. from the shutdown backup)
+if /i not "%~1"=="nopause" pause
