@@ -90,7 +90,9 @@ export async function renderDraws(root, game, ui) {
     top.append(
       h("div", { class: "card", style: "border-width:3px;margin-bottom:14px" }, h("h3", {}, "📢 想看最新開獎?按這裡更新"),
         h("div", { class: "row" }, syncBtn),
-        h("div", { class: "hint", style: "font-size:13px" }, `網站資料由系統定期更新,可能比官網晚幾天(目前最新:${last.date})。按下按鈕會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗請稍後再試。`)),
+        h("details", { class: "hint", style: "font-size:13px" },
+          h("summary", { style: "cursor:pointer" }, `網站最新:${last.date}(點開看說明)`),
+          h("div", { style: "margin-top:6px" }, "網站資料由系統定期更新,可能比官網晚幾天。按下按鈕會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗請稍後再試。"))),
       topReport);
   }
 
