@@ -3,7 +3,8 @@ import { h } from "./dom.js";
 
 export const fmt = n => String(n).padStart(2, "0");
 export const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
-export const ball = (n, cls = "") => h("span", { class: "ball " + cls }, fmt(n));
+// 球的顏色依十位數(data-d),見 css 的 --b0~--b4
+export const ball = (n, cls = "", props = {}) => h("span", { ...props, class: "ball " + cls, "data-d": Math.floor(n / 10) }, fmt(n));
 
 export function bar(ratio, max = 1) {
   return h("span", { class: "bar" }, h("i", { style: `width:${Math.max(0, Math.min(100, (ratio / max) * 100)).toFixed(1)}%` }));

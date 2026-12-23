@@ -1,5 +1,6 @@
 // 「選號」分頁:號碼設定(固定號碼、增加號碼=包牌、威力彩第二區)、配方編輯器、一鍵策略、多組、儲存配方、結果。
 import { h, toast, download } from "./dom.js";
+import { ball } from "./widgets.js";
 import { getDraws } from "../data/store.js";
 import { applyScope } from "../engine/stats/index.js";
 import { scopeOf, statsState } from "./stats.js";
@@ -216,9 +217,9 @@ export async function renderPick(root, game, ui) {
         const shown = r.tickets.slice(0, MAX_SHOWN);
         nodes.push(h("div", { class: "card white" },
           h("h3", {}, st.results.length > 1 ? `第 ${i + 1} 組(${r.label})` : `結果：${r.label}`),
-          h("div", { class: "pool" }, r.picks.map(p => h("div", { class: "pickball" }, h("span", { class: "ball" }, fmt(p.number)), h("small", {}, p.source)))),
-          r.seconds && h("div", { class: "row gap-t" }, `${game.extra.label}：`, r.seconds.map(v => h("span", { class: "ball sp" }, fmt(v)))),
-          r.reference && h("div", { class: "row gap-t" }, `${game.extra.label}參考(不用投注)：`, r.reference.map(v => h("span", { class: "ball sp" }, fmt(v)))),
+          h("div", { class: "pool" }, r.picks.map(p => h("div", { class: "pickball" }, ball(p.number), h("small", {}, p.source)))),
+          r.seconds && h("div", { class: "row gap-t" }, `${game.extra.label}：`, r.seconds.map(v => ball(v, "sp"))),
+          r.reference && h("div", { class: "row gap-t" }, `${game.extra.label}參考(不用投注)：`, r.reference.map(v => ball(v, "sp"))),
           h("div", { class: "report" }, h("b", {}, `${r.tickets.length} 注，${cur} ${(r.tickets.length * game.price).toLocaleString()}`), r.tickets.length > 1 && "(包牌：所有組合都買)", h("div", { class: "hint" }, `種子 ${r.seed}(填入可重現)`)),
           r.tickets.length > 1 && h("details", {}, h("summary", {}, `查看各注(${r.tickets.length})`),
             h("div", { class: "tickets" }, shown.map(t => h("div", {}, t.numbers.map(fmt).join(" "), t.special != null ? `  +  ${fmt(t.special)}` : ""))),

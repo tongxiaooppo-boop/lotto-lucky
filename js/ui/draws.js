@@ -1,11 +1,11 @@
 // 「開獎」分頁:近 N 期列表、更新按鈕、本機資料匯出入。
 import { h, toast, download } from "./dom.js";
+import { ball } from "./widgets.js";
 import { getDraws, addToLocal, exportLocal, clearLocal, loadLocal, loadUpdatedAt, removeLocal, hasBackup, restoreBackup } from "../data/store.js";
 import { checkContinuity } from "../engine/draws.js";
 
 const COUNTS = [5, 10, 20, 50];
 const MAX_RANGE = 500;
-const fmt = n => String(n).padStart(2, "0");
 const money = n => (n == null ? "-" : Number(n).toLocaleString("en-US"));
 
 export async function renderDraws(root, game, ui) {
@@ -28,8 +28,8 @@ export async function renderDraws(root, game, ui) {
     list.replaceChildren(...rows.map(d => {
       const prev = draws[idx.get(d.period) - 1];
       const rep = new Set(prev ? prev.numbers : []);
-      const balls = d.numbers.map(n => h("span", { class: "ball" + (rep.has(n) ? " rep" : "") }, fmt(n)));
-      if (game.extra) balls.push(h("span", { class: "plus" }, "+"), h("span", { class: "ball sp", title: game.extra.label }, fmt(d.special)));
+      const balls = d.numbers.map(n => ball(n, rep.has(n) ? "rep" : ""));
+      if (game.extra) balls.push(h("span", { class: "plus" }, "+"), ball(d.special, "sp", { title: game.extra.label }));
       return h("div", { class: "draw" },
         h("div", { class: "meta" }, h("b", {}, d.period), h("span", { class: "date" }, `(${d.date})`), localPeriods.has(d.period) && h("span", { class: "tag" }, "本機"),
           localPeriods.has(d.period) && h("button", { class: "btn sm danger", title: "刪除這一期本機資料(例如期別打錯)",
@@ -72,7 +72,9 @@ export async function renderDraws(root, game, ui) {
     top,
     h("div", { class: "label-row" }, h("div", { class: "label" }, `${game.name} 近期開獎`), extraBtn),
     h("div", { class: "card" }, chips,
-      h("div", { class: "hint" }, `共 ${draws.length} 期，最新：${last.period}(${last.date})。` + (updatedAt ? `網站資料更新於 ${updatedAt}(台灣時間)。` : "") + `綠色號碼 = 與上一期重複` + (game.extra ? `；粉紅 = ${game.extra.label}。` : "。")),
+      h("div", { class: "hint" }, `共 ${draws.length} 期，最新：${last.period}(${last.date})。` + (updatedAt ? `網站資料更新於 ${updatedAt}(台灣時間)。` : "")),
+      h("div", { class: "key" }, Array.from({ length: Math.floor(game.max / 10) + 1 }, (_, i) => h("span", {}, h("i", { class: "ball", "data-d": i }), `${Math.max(game.min, i * 10)}-${Math.min(game.max, i * 10 + 9)}`)),
+        game.extra && h("span", {}, h("i", { class: "ball sp" }), game.extra.label), h("span", {}, h("i", { class: "ball rep" }), "與上一期重複")),
       list));
 
   // ---- 更新資料 ----

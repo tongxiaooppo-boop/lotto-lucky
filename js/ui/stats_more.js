@@ -16,8 +16,8 @@ function zCard(card, game, mainSer, n) {
   const hot = rows.filter(r => r.tag === "hot"), cold = rows.filter(r => r.tag === "cold");
   const group = (rs, cls) => h("div", { class: "balls" }, rs.length ? rs.map(r => h("span", { class: "pickball" }, ball(r.number, cls), h("small", {}, `z=${r.z.toFixed(1)}`))) : "沒有");
   return card("冷熱 z-score", h("div", { class: "hint" }, `近 ${Math.min(n, mainSer.length)} 期，每號碼期望 ${rows[0].expected.toFixed(1)} 次。z = (次數 − 期望) ÷ 標準差，|z| > 1 才算顯著偏熱/偏冷；完全隨機時也會有約三成的號碼落在這個範圍，所以多半只是波動。`),
-    h("div", { class: "field" }, h("div", { class: "sub" }, `偏熱(${hot.length})`), group(hot, "hot")),
-    h("div", { class: "field" }, h("div", { class: "sub" }, `偏冷(${cold.length})`), group(cold, "cold")));
+    h("div", { class: "field" }, h("div", { class: "sub" }, `偏熱(${hot.length})`), group(hot)),
+    h("div", { class: "field" }, h("div", { class: "sub" }, `偏冷(${cold.length})`), group(cold)));
 }
 
 export function renderMore(section, { game, draws, mainSer, sc, rerender, card }) {
@@ -27,7 +27,7 @@ export function renderMore(section, { game, draws, mainSer, sc, rerender, card }
     const g = M.heatGroups(mainSer, game.min, game.max, sc.heatN ?? 30);
     const grp = (title, rows, cls) => h("div", { class: "field" }, h("div", { class: "sub" }, `${title}(${rows.length} 個)`),
       h("div", { class: "balls" }, rows.map(r => h("span", { class: "pickball" }, ball(r.number, cls), h("small", {}, `${r.count} 次`)))));
-    return [card("冷熱分群", h("div", { class: "row gap-b" }, "依近", nIn, "期次數分三組"), grp("熱號", g.hot, "hot"), grp("溫號", g.warm, ""), grp("冷號", g.cold, "cold"),
+    return [card("冷熱分群", h("div", { class: "row gap-b" }, "依近", nIn, "期次數分三組"), grp("熱號", g.hot), grp("溫號", g.warm), grp("冷號", g.cold),
       h("div", { class: "hint" }, "依次數排名各分三分之一，只是描述近期分布，不代表接下來的走勢。")),
       zCard(card, game, mainSer, sc.heatN ?? 30)];
   }
@@ -73,7 +73,7 @@ export function renderMore(section, { game, draws, mainSer, sc, rerender, card }
     const cells = [];
     for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) {
       const v = p.matrix[a][b];
-      cells.push(h("i", { class: "hm" + (a === b ? " diag" : ""), title: a === b ? "" : `${a + game.min} & ${b + game.min}:${v} 次`, style: a === b ? "" : `opacity:${(0.12 + 0.88 * (p.maxCount ? v / p.maxCount : 0)).toFixed(2)}` }));
+      cells.push(h("i", { class: "hm" + (a === b ? " diag" : ""), title: a === b ? "" : `${a + game.min} & ${b + game.min}:${v} 次`, style: a === b ? "" : `opacity:${(0.06 + 0.94 * (p.maxCount ? v / p.maxCount : 0) ** 1.6).toFixed(2)}` }));
     }
     const list = rows => h("div", { class: "pairs" }, rows.map(r => h("span", {}, ball(r.a), ball(r.b), `×${r.count}`)));
     return [

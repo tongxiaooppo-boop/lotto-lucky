@@ -63,6 +63,7 @@ export async function renderStats(root, game, ui) {
   const series = mainSer;
   const [min, max, pick] = [G.min, G.max, G.count];
   const who = useExtra ? game.extra.label : "號碼";
+  if (useExtra) body.classList.add("extra-balls");
   const card = (title, ...kids) => h("div", { class: "card white" }, h("h3", {}, title), ...kids);
 
   if (sc.section === "次數") {
@@ -71,7 +72,7 @@ export async function renderStats(root, game, ui) {
     const maxF = Math.max(...rows.map(r => r.freq));
     body.append(card(`${who}開出次數`,
       h("div", { class: "hint" }, `理論期望頻率 ${pct(rows[0].expectedFreq, 2)}(每期每號碼被開出的機率)。點欄位標題可排序。`),
-      h("div", { class: "extremes" }, h("div", { class: "row" }, "最多", byCount.slice(0, 3).map(r => ball(r.number, "hot"))), h("div", { class: "row" }, "最少", byCount.slice(-3).reverse().map(r => ball(r.number, "cold")))),
+      h("div", { class: "extremes" }, h("div", { class: "row" }, "最多", byCount.slice(0, 3).map(r => ball(r.number))), h("div", { class: "row" }, "最少", byCount.slice(-3).reverse().map(r => ball(r.number)))),
       sortableTable([
         { key: "number", label: "號碼", render: r => ball(r.number) },
         { key: "count", label: "次數" },
@@ -107,7 +108,7 @@ export async function renderStats(root, game, ui) {
       card("近期設定", h("div", { class: "row" }, "近", nIn, "期，至少出現", kIn, "次")),
       card(`近 ${sc.recentN} 期未開出的號碼`, h("div", { class: "balls" }, absent.length ? absent.map(n => ball(n)) : "沒有"), h("div", { class: "hint" }, `共 ${absent.length} 個。`)),
       card(`最近一期開出，且近 ${sc.recentN} 期出現 ≥ ${sc.recentK} 次`,
-        h("div", { class: "balls" }, hot.length ? hot.map(x => h("span", { class: "row", style: "gap:4px" }, ball(x.number, "hot"), `×${x.times}`)) : "沒有符合的號碼"),
+        h("div", { class: "balls" }, hot.length ? hot.map(x => h("span", { class: "row", style: "gap:4px" }, ball(x.number), `×${x.times}`)) : "沒有符合的號碼"),
         h("div", { class: "hint" }, `最近一期：${draws.at(-1).period}(${draws.at(-1).date})。`)));
   } else if (sc.section === "重號") {
     const dist = S.repeatDistribution(mainSer, G.count);
