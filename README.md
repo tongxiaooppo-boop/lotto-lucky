@@ -18,7 +18,7 @@
 加州539:每日由 GitHub Actions 向加州彩券官網的開獎介面取得(只開放最近約 6 個月,且擋台灣 IP);2010-04 起的歷史來自 lottery.net,寫入前與官網重疊期間逐期比對。期別以開獎日期 YYYYMMDD 代替。
 
 ## 更新資料
-- 網頁「開獎」分頁按「從官網更新」,新資料存在你的瀏覽器(標示「本機」)。
+- 網頁按右上角的「從官網更新」,新資料存在你的瀏覽器(標示「本機」)。
 - 共用資料:GitHub Actions(`update-data.yml`)在週一到週六晚間自動抓取、驗證、commit。手動執行:`node tools/fetch_latest.mjs && python tools/build_json.py`。
 - 加州539:`node tools/fetch_ca539.mjs`(只能在美國 IP 跑,即 GitHub Actions);歷史回補 `--backfill`,人工驗證 `--verify`(另比對 9800)。
 - 官網 CSV 約每月更新一次,取得後放進 `history/` 再執行 `python tools/build_json.py`,同期別以官方 CSV 為準。

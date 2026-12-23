@@ -2,7 +2,6 @@
 import { h, toast, download } from "./dom.js";
 import { getDraws, addToLocal, exportLocal, clearLocal, loadLocal, loadUpdatedAt, removeLocal, hasBackup, restoreBackup } from "../data/store.js";
 import { checkContinuity } from "../engine/draws.js";
-import { fetchLatest } from "../data/official.js";
 
 const COUNTS = [5, 10, 20, 50];
 const MAX_RANGE = 500;
@@ -59,7 +58,7 @@ export async function renderDraws(root, game, ui) {
   };
   drawChips(); drawList();
   const last = draws.at(-1);
-  const top = h("div");   // 台灣遊戲的「更新到最新」提示放最上面,下面 sync 建好後再填入
+  const top = h("div", { class: "sync-report" });   // 官網更新的失敗明細
   body.append(
     top,
     h("div", { class: "label" }, `${game.name} 近期開獎`),
@@ -69,39 +68,21 @@ export async function renderDraws(root, game, ui) {
 
   // ---- 更新資料 ----
   const report = h("div");
-  const topReport = h("div");   // 最上方「更新」按鈕自己的結果顯示處
-  const showReport = (r, title, target = report) => {
-    target.replaceChildren(h("div", { class: "report" },
-      h("div", { class: "ok" }, `${title}:新增 ${r.added.length} 期,略過 ${r.skipped.length} 期(重複),失敗 ${r.failed.length} 筆`),
-      ...r.failed.slice(0, 20).map(f => h("div", { class: "bad" }, `${f.period}:${f.reason}`)),
-      r.failed.length > 20 && h("div", { class: "hint" }, `…另有 ${r.failed.length - 20} 筆`)));
+  const reportBox = (r, title) => h("div", { class: "report" },
+    h("div", { class: "ok" }, `${title}:新增 ${r.added.length} 期,略過 ${r.skipped.length} 期(重複),失敗 ${r.failed.length} 筆`),
+    ...r.failed.slice(0, 20).map(f => h("div", { class: "bad" }, `${f.period}:${f.reason}`)),
+    r.failed.length > 20 && h("div", { class: "hint" }, `…另有 ${r.failed.length - 20} 筆`));
+  const showReport = (r, title) => {
+    report.replaceChildren(reportBox(r, title));
     if (r.added.length) { toast(`新增 ${r.added.length} 期`); setTimeout(refresh, 1200); }
   };
 
-  const syncBtn = h("button", { class: "btn yellow", onclick: async () => {
-    syncBtn.disabled = true; syncBtn.textContent = "更新中…";
-    try {
-      const r = await fetchLatest(game, draws);
-      const res = await addToLocal(game, r.draws);
-      res.failed.push(...r.failed, ...r.conflicts.map(c => ({ period: c.period, reason: "官網資料與本地不同,已保留本地(請人工確認)" })));
-      showReport(res, "官網更新", topReport);
-      if (!res.added.length && !res.failed.length) toast("已是最新");
-    } catch (err) { toast(`官網更新失敗:${err.message}`, true); }
-    syncBtn.disabled = false; syncBtn.textContent = "從官網更新";
-  } }, "從官網更新");
-  const sync = game.source === "ca"
-    ? h("div", { class: "card" }, h("h3", {}, "自動更新"),
-      h("div", { class: "hint" }, "加州539 由 GitHub Actions 每天向加州彩券官網的開獎介面抓取後更新網站資料(官網擋台灣 IP,網頁本身無法直接抓)。"))
-    : null;
-  if (!sync) {
-    top.append(
-      h("div", { class: "card", style: "border-width:3px;margin-bottom:14px" }, h("h3", {}, "📢 想看最新開獎?按這裡更新"),
-        h("div", { class: "row" }, syncBtn),
-        h("details", { class: "hint", style: "font-size:13px" },
-          h("summary", { style: "cursor:pointer" }, `網站最新:${last.date}(點開看說明)`),
-          h("div", { style: "margin-top:6px" }, "網站資料由系統定期更新,可能比官網晚幾天。按下按鈕會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗請稍後再試。"))),
-      topReport);
-  }
+  // 官網更新(按鈕在標題列,js/ui/sync.js)有失敗的筆數時,明細顯示在最上面,看過一次就清掉
+  if (ui.syncReport?.game === game.name) { top.append(reportBox(ui.syncReport.res, "官網更新")); ui.syncReport = null; }
+  const sync = h("div", { class: "card" }, h("h3", {}, game.source === "ca" ? "自動更新" : "從官網更新"),
+    h("div", { class: "hint" }, game.source === "ca"
+      ? "加州539 由 GitHub Actions 每天向加州彩券官網的開獎介面抓取後更新網站資料(官網擋台灣 IP,網頁本身無法直接抓)。"
+      : `網站最新:${last.date}。網站資料由系統定期更新,可能比官網晚幾天。按右上角的「從官網更新」會直接向台灣彩券官網抓取缺少的期數,只存在你這支手機/瀏覽器(標示「本機」),不會影響別人。需要在台灣的網路下使用;失敗請稍後再試。`));
 
   const jsonIn = h("input", { type: "file", accept: ".json,application/json", style: "display:none", onchange: async e => {
     try {
@@ -130,5 +111,5 @@ export async function renderDraws(root, game, ui) {
       ? h("div", { class: "bad" }, `期別不連號,可能缺漏:${gaps.slice(0, 10).join("、")}${gaps.length > 10 ? ` …共 ${gaps.length} 處` : ""}`)
       : h("div", {}, "期別連號,無缺漏。"));
 
-  body.append(h("div", { class: "label mint" }, "更新資料"), ...(sync ? [sync] : []), io, report, health);
+  body.append(h("div", { class: "label mint" }, "更新資料"), sync, io, report, health);
 }

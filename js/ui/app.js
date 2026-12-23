@@ -5,6 +5,7 @@ import { renderStats } from "./stats.js";
 import { renderPick } from "./pick.js";
 import { renderBacktest } from "./backtest.js";
 import { renderHelp } from "./help.js";
+import { createSyncButton } from "./sync.js";
 
 const TABS = ["開獎", "統計", "選號", "回測", "說明"];
 const ui = { game: GAMES["今彩539"], tab: "開獎" };
@@ -19,7 +20,14 @@ const wrapTables = () => view.querySelectorAll("table:not(.wrapped)").forEach(t 
 });
 new MutationObserver(wrapTables).observe(view, { childList: true, subtree: true });
 
+// 更新完重畫目前分頁;「回測」不重畫,避免打斷執行中的回測或清掉結果(下次進分頁就會用新資料)。
+const syncBtn = createSyncButton(ui, (game, res) => {
+  if (game === ui.game && ui.tab !== "回測" && ui.tab !== "說明" && (res.added.length || res.failed.length)) render();
+});
+document.getElementById("sync").append(syncBtn);
+
 function renderChrome() {
+  document.getElementById("sync").style.visibility = ui.game.source === "ca" ? "hidden" : "";
   document.getElementById("games").replaceChildren(...Object.values(GAMES).map(g =>
     h("button", { class: "chip" + (g === ui.game ? " on" : ""), onclick: () => { ui.game = g; try { localStorage.setItem("lotto.game", g.name); } catch {} render(); } }, g.name)));
   document.getElementById("tabs").replaceChildren(...TABS.map(t =>
