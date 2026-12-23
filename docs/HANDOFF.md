@@ -1,6 +1,6 @@
 # 樂透工具 · 交接說明
 
-> 更新:2026-11-27(Actions 狀態確認,見 §8 末)；2026-10-14(全系統審核後修正 14 項,見 §6.5)　讀完這份就能接手,不需要看對話紀錄。最新 commit 用 `git log -1` 看。
+> 更新:2026-12-23(手機框與開獎頁改版,見 §8.7)；2026-11-27(Actions 狀態確認,見 §8 末)；2026-10-14(全系統審核後修正 14 項,見 §6.5)　讀完這份就能接手,不需要看對話紀錄。最新 commit 用 `git log -1` 看。
 
 ## 1. 現況
 - **線上網站**:https://tongxiaooppo-boop.github.io/lotto-lucky/
@@ -34,6 +34,8 @@ js/engine/stats/index.js, more.js   所有統計(純函式)
 js/engine/recipes/index.js          配方、均衡型、純隨機、包牌展開、特別號/第二區選號
 js/engine/recipes/strategies.js     其餘一鍵策略、多注覆蓋、條件過濾、多組產生
 js/engine/backtest/                 回測(index.js 引擎、job.js 入口、worker.js)
+js/desk.js                          電腦打開時的手機框(一般 script,在 <head> 載入)
+js/ui/sync.js                       標題列右邊的「從官網更新」按鈕
 js/ui/                              各分頁(app/draws/stats/stats_more/pick/backtest/help/widgets/dom)
 tools/                              build_json.py、fetch_latest.mjs、fetch_ca539.mjs、check_data.mjs、preset_search.mjs、test_*.mjs
 history/                            原始 CSV(依年份)+ api/(官網介面抓取)
@@ -158,3 +160,10 @@ CI(`check.yml`)在每次 push 跑資料驗證與上述全部測試,含 `test_ui.
 - 也可在網站按「從官網更新」(只存在該裝置瀏覽器,不寫回專案)。
 - 試過 Cloudflare Worker 實驗(`taiwan-feed`,已刪除),結果 403 不可行。官方沒有開放資料可替代(data.gov.tw 無開獎號碼)。
 - 不要用偽裝 header 去繞官網限制。
+
+## 8.7 手機框與開獎頁改版(2026-12-23)
+- **電腦打開 = 畫面中間一個 390x844 手機框**,框內 iframe 載入同一網址加 `?app=1`;手機、平板、窄於 700px 的視窗沒有框。想看不套框的畫面就加 `?app=1`,`tools/test_ui.mjs` 也是測這個網址。
+- 套框時 `<html>` 有 `desk` class,`app.js` 看到就不啟動。
+- **白字的底色用 `--pink-deep`**(對比 4.5 以上),原本的 `--pink` 只用在沒有文字的地方(長條、熱力圖)。可點的東西至少 44px、最小字 12px。
+- 「從官網更新」在每個分頁都按得到(加州539 隱藏)。更新完重畫開獎/統計/選號;**回測不重畫**,避免清掉結果。失敗明細放 `ui.syncReport`,在「開獎」最上面顯示一次。
+- 開獎頁的「自訂」展開後可輸入期數或選日期,兩者只有一個生效。**輸入欄和按鈕只建立一次、不要隨狀態重建**,否則打字會失去焦點、打完直接點按鈕第一下沒反應。
