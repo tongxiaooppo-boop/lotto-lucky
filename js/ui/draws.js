@@ -39,17 +39,24 @@ export async function renderDraws(root, game, ui) {
         state.extra && h("div", { class: "extra" }, `銷售額 ${money(d.sales)}　總獎金 ${money(d.prize)}`));
     }));
   };
-  const chips = h("div", { class: "row" });
+  const chips = h("div");
   const setN = n => { state.n = n; state.from = state.to = ""; drawChips(); drawList(); };
   const setRange = (k, v) => { state[k] = v; drawChips(); drawList(); };
-  const drawChips = () => chips.replaceChildren(
-    ...COUNTS.map(n => h("button", { class: "chip" + (state.n === n && !state.from && !state.to ? " on" : ""), onclick: () => setN(n) }, `${n} 期`)),
-    h("input", { class: "input num", type: "number", min: 1, max: 500, placeholder: "自訂", onchange: e => { const v = Math.max(1, Math.min(500, Math.trunc(+e.target.value))); if (v) setN(v); } }),
-    h("input", { class: "input", type: "date", value: state.from, "aria-label": "起日", onchange: e => setRange("from", e.target.value) }),
-    h("span", {}, "~"),
-    h("input", { class: "input", type: "date", value: state.to, "aria-label": "迄日", onchange: e => setRange("to", e.target.value) }),
-    rangeInfo,
-    h("button", { class: "chip mint" + (state.extra ? " on" : ""), onclick: () => { state.extra = !state.extra; drawChips(); drawList(); } }, "顯示銷售額/獎金"));
+  const drawChips = () => {
+    const ranged = Boolean(state.from || state.to);
+    chips.replaceChildren(
+      h("div", { class: "row counts" },
+        COUNTS.map(n => h("button", { class: "chip" + (state.n === n && !ranged ? " on" : ""), onclick: () => setN(n) }, `${n} 期`)),
+        h("input", { class: "input num", type: "number", min: 1, max: 500, placeholder: "自訂", "aria-label": "自訂期數", value: ranged || COUNTS.includes(state.n) ? "" : state.n, onchange: e => { const v = Math.max(1, Math.min(500, Math.trunc(+e.target.value))); if (v) setN(v); } })),
+      h("div", { class: "row", style: "margin-top:8px" },
+        h("button", { class: "chip" + (ranged ? " on" : ""), "aria-expanded": String(Boolean(state.dates)), onclick: () => { state.dates = !state.dates; drawChips(); } }, `選日期 ${state.dates ? "▲" : "▼"}`),
+        h("button", { class: "chip mint" + (state.extra ? " on" : ""), onclick: () => { state.extra = !state.extra; drawChips(); drawList(); } }, "顯示銷售額/獎金")),
+      state.dates ? h("div", { class: "row dates" },
+        h("input", { class: "input", type: "date", value: state.from, "aria-label": "起日", onchange: e => setRange("from", e.target.value) }),
+        h("span", {}, "~"),
+        h("input", { class: "input", type: "date", value: state.to, "aria-label": "迄日", onchange: e => setRange("to", e.target.value) })) : "",
+      rangeInfo);
+  };
   drawChips(); drawList();
   const last = draws.at(-1);
   const top = h("div");   // 台灣遊戲的「更新到最新」提示放最上面,下面 sync 建好後再填入
