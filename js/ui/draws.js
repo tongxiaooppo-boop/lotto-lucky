@@ -31,8 +31,8 @@ export async function renderDraws(root, game, ui) {
       const balls = d.numbers.map(n => h("span", { class: "ball" + (rep.has(n) ? " rep" : "") }, fmt(n)));
       if (game.extra) balls.push(h("span", { class: "plus" }, "+"), h("span", { class: "ball sp", title: game.extra.label }, fmt(d.special)));
       return h("div", { class: "draw" },
-        h("div", { class: "meta" }, h("b", {}, d.period), localPeriods.has(d.period) && h("span", { class: "tag" }, "本機"), h("div", {}, d.date),
-          localPeriods.has(d.period) && h("button", { class: "btn sm pink", style: "margin-top:4px;padding:2px 10px", title: "刪除這一期本機資料(例如期別打錯)",
+        h("div", { class: "meta" }, h("b", {}, d.period), h("span", { class: "date" }, `(${d.date})`), localPeriods.has(d.period) && h("span", { class: "tag" }, "本機"),
+          localPeriods.has(d.period) && h("button", { class: "btn sm pink", style: "margin-left:auto;padding:2px 10px", title: "刪除這一期本機資料(例如期別打錯)",
             onclick: () => { if (confirm(`刪除本機資料 ${d.period}(${d.date})?`)) { if (removeLocal(game, d.period)) { toast(`已刪除 ${d.period}`); refresh(); } else toast("瀏覽器儲存失敗", true); } } }, "刪除")),
         h("div", { class: "balls" }, balls),
         state.extra && h("div", { class: "extra" }, `銷售額 ${money(d.sales)}　總獎金 ${money(d.prize)}`));

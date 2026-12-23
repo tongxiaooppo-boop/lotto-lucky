@@ -59,8 +59,8 @@ body {
 
 /* 開獎列 */
 .draw { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 3px 3px 0 var(--ink); }
-.draw .meta { min-width: 112px; }
-.draw .meta b { font-size: 14px; } .draw .meta div { font-size: 12px; color: var(--gray); }
+.draw .meta { display: flex; align-items: center; gap: 6px; min-width: 190px; }
+.draw .meta b { font-size: 14px; } .draw .meta .date { font-size: 14px; color: var(--gray); }
 .balls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .ball { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
 .ball.rep { background: var(--mint); }
