@@ -154,7 +154,7 @@ export async function renderPick(root, game, ui) {
       h("label", { class: "row", style: "gap:6px" }, h("input", { type: "checkbox", checked: st.fSum, disabled: filterOff, onchange: e => { st.fSum = e.target.checked; } }), "和值落在歷史 80% 區間"),
       h("label", { class: "row", style: "gap:6px" }, h("input", { type: "checkbox", checked: st.fParity, disabled: filterOff, onchange: e => { st.fParity = e.target.checked; } }), "奇偶比不要全奇/全偶")),
     filterOff && h("div", { class: "hint" }, "條件過濾僅在「不增加號碼」時可用。"),
-    h("div", { class: "row", style: "margin-top:8px" }, "亂數種子(可留空):", h("input", { class: "input", style: "width:130px", value: st.seed, placeholder: "留空=每次不同", onchange: e => { st.seed = e.target.value.trim(); } })));
+    h("div", { class: "row", style: "margin-top:8px" }, "亂數種子(可留空):", h("input", { class: "input", style: "width:160px", value: st.seed, placeholder: "留空=每次不同", onchange: e => { st.seed = e.target.value.trim(); } })));
 
   // ---- 一鍵策略 ----
   const coverIn = h("input", { class: "input num", type: "number", min: 2, max: 50, value: st.coverN, onchange: e => { st.coverN = Math.max(2, Math.min(50, Math.trunc(+e.target.value) || 5)); } });

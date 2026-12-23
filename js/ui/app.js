@@ -50,4 +50,5 @@ async function render() {
     toast(e.message, true);
   }
 }
-render();
+// 電腦外層只放手機框(js/desk.js),App 在框裡的 iframe 才啟動
+if (!document.documentElement.classList.contains("desk")) render();

@@ -86,7 +86,7 @@ const step = async (name, fn) => {
 try {
   await send("Runtime.enable"); await send("Log.enable"); await send("Network.enable");
   await send("Network.setBlockedURLs", { urls: ["*fonts.googleapis.com*", "*fonts.gstatic.com*", "*taiwanlottery.com*"] });
-  await send("Page.navigate", { url: base });
+  await send("Page.navigate", { url: base + "?app=1" });
   await waitFor(`!!document.querySelector("#view .label")`, "首頁載入");
   await ev(`window.confirm = () => true`);
 

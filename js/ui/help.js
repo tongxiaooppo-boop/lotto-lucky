@@ -31,7 +31,7 @@ const PICK = [
 ];
 
 const section = (title, rows) => h("div", { class: "card" }, h("h3", {}, title),
-  ...rows.map(([t, d]) => h("details", {}, h("summary", {}, t), h("p", { class: "hint", style: "font-size:14px;color:inherit" }, d))));
+  ...rows.map(([t, d]) => h("details", {}, h("summary", {}, t), h("p", { class: "hint", style: "font-size:16px;color:inherit" }, d))));
 
 export function renderHelp(root) {
   root.replaceChildren(

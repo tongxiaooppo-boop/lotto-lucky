@@ -18,7 +18,7 @@ export function sortableTable(cols, rows, sortKey, desc = true) {
       const x = a[state.key] ?? -Infinity, y = b[state.key] ?? -Infinity;
       return (state.desc ? y - x : x - y) || a.number - b.number;
     });
-    wrap.replaceChildren(h("table", { class: "tbl" },
+    wrap.replaceChildren(h("table", { class: "tbl sortable" },
       h("thead", {}, h("tr", {}, cols.map(c => h("th", { onclick: () => { state.desc = state.key === c.key ? !state.desc : true; state.key = c.key; draw(); } },
         c.label, state.key === c.key ? (state.desc ? " ▼" : " ▲") : "")))),
       h("tbody", {}, sorted.map(r => h("tr", {}, cols.map(c => h("td", {}, c.render ? c.render(r) : c.fmt ? c.fmt(r[c.key]) : r[c.key] ?? "-")))))));
