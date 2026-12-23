@@ -126,7 +126,7 @@ try {
       await mustClick("#view button", "依配方產生");
       await waitFor(`[...document.querySelectorAll("#view h3")].some(x => x.textContent.startsWith("結果"))`, "配方結果");
       await mustClick("#view button", "純隨機", true);
-      await waitFor(`[...document.querySelectorAll("#view h3")].some(x => x.textContent === "結果:純隨機")`, "純隨機結果");
+      await waitFor(`[...document.querySelectorAll("#view h3")].some(x => x.textContent === "結果：純隨機")`, "純隨機結果");
     });
     await step("回測(目前配方)", async () => {
       await go(game, "回測");

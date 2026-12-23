@@ -29,9 +29,9 @@ document.getElementById("sync").append(syncBtn);
 function renderChrome() {
   document.getElementById("sync").style.visibility = ui.game.source === "ca" ? "hidden" : "";
   document.getElementById("games").replaceChildren(...Object.values(GAMES).map(g =>
-    h("button", { class: "chip" + (g === ui.game ? " on" : ""), onclick: () => { ui.game = g; try { localStorage.setItem("lotto.game", g.name); } catch {} render(); } }, g.name)));
+    h("button", { class: "chip" + (g === ui.game ? " on" : ""), "aria-pressed": String(g === ui.game), onclick: () => { ui.game = g; try { localStorage.setItem("lotto.game", g.name); } catch {} render(); } }, g.name)));
   document.getElementById("tabs").replaceChildren(...TABS.map(t =>
-    h("button", { class: "tab" + (t === ui.tab ? " on" : ""), onclick: () => { ui.tab = t; render(); } }, t)));
+    h("button", { class: "tab" + (t === ui.tab ? " on" : ""), "aria-current": t === ui.tab ? "page" : null, onclick: () => { ui.tab = t; render(); } }, t)));
 }
 
 function placeholder(name, msg) {
