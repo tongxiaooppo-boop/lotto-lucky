@@ -48,14 +48,16 @@ body {
 .card h3 { font-size: 18px; font-weight: 900; margin-bottom: 10px; }
 .label { display: inline-block; font-weight: 900; font-size: 17px; border: var(--border); border-radius: 999px; padding: 6px 24px; box-shadow: 3px 3px 0 var(--ink); background: var(--yellow); margin-bottom: -6px; position: relative; z-index: 1; width: fit-content; }
 .label.mint { background: var(--mint); } .label.pink { background: var(--pink-deep); color: #fff; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: -6px; } .label-row .label { margin-bottom: 0; } .label-row > * { white-space: nowrap; }
 .hint { font-size: 12px; color: var(--gray); margin-top: 6px; line-height: 1.5; }
 .tag { font-size: 12px; font-weight: 900; background: var(--yellow-pale); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 8px; }
 
-@media (max-width: 360px) { .brand { padding: 8px 10px; } #sync .btn { padding: 9px 8px; font-size: 14px; } .topbar { column-gap: 6px; } }
+@media (max-width: 360px) { .label-row .label { padding: 6px 8px; font-size: 16px; } .label-row .chip { padding: 6px 7px; font-size: 13px; } .brand { padding: 8px 10px; } #sync .btn { padding: 9px 8px; font-size: 14px; } .topbar { column-gap: 6px; } }
 
-/* 開獎:期數排同一排;日期按「選日期」才展開 */
-.counts { flex-wrap: nowrap; gap: 6px; } .counts .chip { flex: 1; padding: 6px 0; white-space: nowrap; } .counts .input.num { flex: none; }
-.dates { margin-top: 8px; gap: 6px; } .dates .input { flex: 1 1 135px; width: auto; min-width: 0; padding: 9px 8px; }
+/* 開獎:期數排同一排;「自訂」展開後可輸入期數或選日期 */
+.counts { flex-wrap: nowrap; gap: 6px; } .counts .chip { flex: 1 1 auto; padding: 6px 0; white-space: nowrap; }
+.custom .row { margin: 4px 0 8px; } .custom .input.num { width: 96px; } .custom .dates { gap: 6px; margin-bottom: 0; }
+.dates .input { flex: 1 1 128px; width: auto; min-width: 0; padding: 9px 5px; }
 
 /* 開獎列 */
 .draw { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 3px 3px 0 var(--ink); }

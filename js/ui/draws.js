@@ -24,7 +24,7 @@ export async function renderDraws(root, game, ui) {
     const ranged = state.from || state.to;
     const shown = ranged ? draws.filter(d => (!state.from || d.date >= state.from) && (!state.to || d.date <= state.to)) : draws;
     const rows = shown.slice(-(ranged ? MAX_RANGE : state.n)).reverse();
-    rangeInfo.textContent = ranged ? `區間內 ${shown.length} 期` + (shown.length > MAX_RANGE ? `,僅顯示最近 ${MAX_RANGE} 期` : "") : "";
+    rangeInfo.textContent = ranged ? `區間內 ${shown.length} 期` + (shown.length > MAX_RANGE ? `,僅顯示最近 ${MAX_RANGE} 期` : "") : COUNTS.includes(state.n) ? "" : `最近 ${state.n} 期`;
     list.replaceChildren(...rows.map(d => {
       const prev = draws[idx.get(d.period) - 1];
       const rep = new Set(prev ? prev.numbers : []);
@@ -38,30 +38,37 @@ export async function renderDraws(root, game, ui) {
         state.extra && h("div", { class: "extra" }, `銷售額 ${money(d.sales)}　總獎金 ${money(d.prize)}`));
     }));
   };
-  const chips = h("div");
-  const setN = n => { state.n = n; state.from = state.to = ""; drawChips(); drawList(); };
-  const setRange = (k, v) => { state[k] = v; drawChips(); drawList(); };
+  // 輸入欄與按鈕只建立一次、不隨狀態重建(否則打字會失去焦點、打完直接點按鈕會沒反應);drawChips 只更新顯示狀態。
+  const isRanged = () => Boolean(state.from || state.to);
+  const setN = n => { state.n = n; state.from = state.to = fromIn.value = toIn.value = ""; drawChips(); drawList(); };
+  const setRange = (k, v) => { state[k] = v; if (isRanged()) nIn.value = ""; drawChips(); drawList(); };
+  const nIn = h("input", { class: "input num", type: "number", inputmode: "numeric", min: 1, max: 500, placeholder: "1-500", "aria-label": "自訂期數", value: isRanged() || COUNTS.includes(state.n) ? "" : state.n,
+    onchange: () => { const v = Math.max(1, Math.min(500, Math.trunc(+nIn.value))); if (nIn.value && v) { nIn.value = v; setN(v); } } });
+  const fromIn = h("input", { class: "input", type: "date", value: state.from, "aria-label": "起日", onchange: () => setRange("from", fromIn.value) });
+  const toIn = h("input", { class: "input", type: "date", value: state.to, "aria-label": "迄日", onchange: () => setRange("to", toIn.value) });
+  const countBtns = COUNTS.map(n => h("button", { onclick: () => { nIn.value = ""; setN(n); } }, `${n} 期`));
+  const customBtn = h("button", { onclick: () => { state.custom = !state.custom; drawChips(); } });
+  const counts = h("div", { class: "row counts" }, countBtns, customBtn);
+  const custom = h("div", { class: "report custom" },
+    h("b", {}, "輸入期數"), h("div", { class: "row" }, "最近", nIn, "期"),
+    h("b", {}, "或選日期"), h("div", { class: "row dates" }, fromIn, h("span", {}, "~"), toIn));
+  const extraBtn = h("button", { onclick: () => { state.extra = !state.extra; drawChips(); drawList(); } }, "顯示銷售額/獎金");
+  const chips = h("div", {}, counts, custom, rangeInfo);
   const drawChips = () => {
-    const ranged = Boolean(state.from || state.to);
-    chips.replaceChildren(
-      h("div", { class: "row counts" },
-        COUNTS.map(n => h("button", { class: "chip" + (state.n === n && !ranged ? " on" : ""), onclick: () => setN(n) }, `${n} 期`)),
-        h("input", { class: "input num", type: "number", min: 1, max: 500, placeholder: "自訂", "aria-label": "自訂期數", value: ranged || COUNTS.includes(state.n) ? "" : state.n, onchange: e => { const v = Math.max(1, Math.min(500, Math.trunc(+e.target.value))); if (v) setN(v); } })),
-      h("div", { class: "row", style: "margin-top:8px" },
-        h("button", { class: "chip" + (ranged ? " on" : ""), "aria-expanded": String(Boolean(state.dates)), onclick: () => { state.dates = !state.dates; drawChips(); } }, `選日期 ${state.dates ? "▲" : "▼"}`),
-        h("button", { class: "chip mint" + (state.extra ? " on" : ""), onclick: () => { state.extra = !state.extra; drawChips(); drawList(); } }, "顯示銷售額/獎金")),
-      state.dates ? h("div", { class: "row dates" },
-        h("input", { class: "input", type: "date", value: state.from, "aria-label": "起日", onchange: e => setRange("from", e.target.value) }),
-        h("span", {}, "~"),
-        h("input", { class: "input", type: "date", value: state.to, "aria-label": "迄日", onchange: e => setRange("to", e.target.value) })) : "",
-      rangeInfo);
+    const preset = !isRanged() && COUNTS.includes(state.n);
+    countBtns.forEach((b, i) => { b.className = "chip" + (preset && state.n === COUNTS[i] ? " on" : ""); });
+    customBtn.className = "chip" + (preset ? "" : " on");
+    customBtn.textContent = `自訂 ${state.custom ? "▲" : "▼"}`;
+    customBtn.setAttribute("aria-expanded", String(Boolean(state.custom)));
+    custom.hidden = !state.custom;
+    extraBtn.className = "chip mint" + (state.extra ? " on" : "");
   };
   drawChips(); drawList();
   const last = draws.at(-1);
   const top = h("div", { class: "sync-report" });   // 官網更新的失敗明細
   body.append(
     top,
-    h("div", { class: "label" }, `${game.name} 近期開獎`),
+    h("div", { class: "label-row" }, h("div", { class: "label" }, `${game.name} 近期開獎`), extraBtn),
     h("div", { class: "card" }, chips,
       h("div", { class: "hint" }, `共 ${draws.length} 期,最新:${last.period}(${last.date})。` + (updatedAt ? `網站資料更新於 ${updatedAt}(台灣時間)。` : "") + `綠色號碼 = 與上一期重複` + (game.extra ? `;粉紅 = ${game.extra.label}。` : "。")),
       h("div", { style: "margin-top:12px" }, list)));
